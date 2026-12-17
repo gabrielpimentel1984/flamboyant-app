@@ -268,7 +268,16 @@
         throw erro("network", "Sem conexão");
       }
       const corpo = await r.json().catch(() => ({}));
-      if (!r.ok) throw erro(corpo.code || (r.status === 401 ? "not_granted" : r.status === 429 ? "rate_limited" : "failed"), corpo.message);
+      if (!r.ok) {
+        // resposta sem JSON = a função nem respondeu (tempo esgotado ou queda): mostrar o código
+        const semResposta = !corpo.code && !corpo.message;
+        const msg = semResposta
+          ? (r.status === 502 || r.status === 504
+              ? "O servidor demorou demais para ler a foto (erro " + r.status + ")."
+              : "O servidor não respondeu direito (erro " + r.status + ").")
+          : corpo.message;
+        throw erro(corpo.code || (r.status === 401 ? "not_granted" : r.status === 429 ? "rate_limited" : "failed"), msg);
+      }
       if (!corpo || typeof corpo.resultado !== "object") throw erro("invalid_json");
       return corpo.resultado;
     }

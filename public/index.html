@@ -1634,7 +1634,7 @@ Responda só com JSON neste formato:
     st.textContent="Pronto. Confira cada item antes de lançar.";abrirConferencia(d||{});
   }catch(e){
     const msg={not_granted:"Leitura não autorizada. Faça login de novo ou use \"Preencher sem foto\".",cancelled:"Leitura interrompida.",rate_limited:"Muitas leituras seguidas. Espere um pouco e tente de novo.",images_unavailable:"Este aparelho não consegue enviar imagens. Use \"Preencher sem foto\".",image_rejected:"A imagem não foi aceita. Tire outra foto (JPG ou PNG).",invalid_json:"Não consegui entender a foto. Tire outra foto, mais de perto e com boa luz."};
-    st.textContent=msg[e&&e.code]||((e&&e.message&&e.message!==e.code&&e.code!=="network"?e.message+" ":"")+"Não foi possível ler agora. Tente de novo ou use \"Preencher sem foto\".");
+    st.textContent=msg[e&&e.code]||((e&&e.message&&e.message!==e.code&&e.code!=="network"?e.message+" ":e&&e.code==="network"?"O celular não conseguiu enviar a foto (sem internet ou conexão fraca). ":"")+"Não foi possível ler agora. Tente de novo ou use \"Preencher sem foto\".");
   }finally{$("#req-ler").disabled=!REQ.foto;$("#req-parar").hidden=true}
 }
 async function lancarReq(){
