@@ -55,13 +55,26 @@ export default async (req) => {
       })
     });
   } catch {
-    return resposta(502, { code: "failed", message: "Não foi possível falar com o Claude agora." });
+    return resposta(502, { code: "failed", message: "O servidor não conseguiu falar com o Claude agora. Tente de novo em alguns minutos." });
   }
   if (r.status === 429) return resposta(429, { code: "rate_limited", message: "Muitas leituras seguidas." });
   if (!r.ok) {
     const det = await r.text().catch(() => "");
     console.error("Anthropic", r.status, det.slice(0, 500));
-    return resposta(502, { code: "failed", message: "A leitura falhou. Tente de novo." });
+    // motivo claro na tela, para quem cuida do app saber o que arrumar
+    const d = det.toLowerCase();
+    let motivo = "A leitura falhou (erro " + r.status + " do Claude). Tente de novo.";
+    if (d.includes("credit balance") || d.includes("billing"))
+      motivo = "A conta da API do Claude está sem crédito. Avise o Gabriel para recarregar em console.anthropic.com (Billing).";
+    else if (r.status === 401 || d.includes("authentication") || d.includes("api key") || d.includes("api-key"))
+      motivo = "A chave da API do Claude não vale mais. Avise o Gabriel para trocar a ANTHROPIC_API_KEY no Netlify.";
+    else if (r.status === 403)
+      motivo = "A chave da API do Claude não tem permissão. Avise o Gabriel para conferir a conta em console.anthropic.com.";
+    else if (r.status === 404 || d.includes("model"))
+      motivo = "O modelo do Claude usado na leitura não está disponível. Avise o Gabriel para conferir CLAUDE_MODEL no Netlify.";
+    else if (r.status === 529 || r.status >= 500)
+      motivo = "O Claude está sobrecarregado agora. Espere alguns minutos e tente de novo.";
+    return resposta(502, { code: "failed", message: motivo });
   }
   const dados = await r.json();
   const texto = (dados.content || []).filter(c => c.type === "text").map(c => c.text).join("");
